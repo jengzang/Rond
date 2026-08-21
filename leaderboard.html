@@ -3,21 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>足迹排行榜</title>
+  <title>Rond 停留排行榜</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><defs><linearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'><stop offset='0%25' stop-color='%236366f1'/><stop offset='100%25' stop-color='%238b5cf6'/></linearGradient></defs><rect width='32' height='32' rx='8' fill='url(%23g)'/><path d='M10 12h12M10 16h12M10 20h8' stroke='white' stroke-width='2.5' stroke-linecap='round'/></svg>" />
   <link rel="stylesheet" href="css/pw-overlay.css?v=19d0a95" />
   <link rel="stylesheet" href="css/leaderboard.css?v=19d0a95" />
 </head>
 
 <body>
-  <div class="page-loading-overlay hidden" id="pageLoadingOverlay"><div class="page-loading-mark" aria-hidden="true"><span></span></div><div class="page-loading-text">正在加载足迹数据中心<span class="page-loading-dots"></span></div></div>
+  <div class="page-loading-overlay hidden" id="pageLoadingOverlay"><div class="page-loading-mark" aria-hidden="true"><span></span></div><div class="page-loading-text">正在加载 Rond 停留展示台<span class="page-loading-dots"></span></div></div>
   <script>(function(){var o=document.getElementById('pageLoadingOverlay');if(!o)return;var s=false;try{s=sessionStorage.getItem('__app_nav_loading')==='1';sessionStorage.removeItem('__app_nav_loading');}catch(e){}if(s){o.classList.remove('hidden');var d=o.querySelector('.page-loading-dots');if(d){var c=0;o._dt=setInterval(function(){c=(c+1)%4;d.textContent='.'.repeat(c);},400);}}else{o.classList.add('hidden');setTimeout(function(){o.parentNode&&o.classList.add('removed');},400);}})();</script>
 
   <!-- ── Password Overlay ──────────────────────── -->
   <div class="pw-overlay" id="pwOverlay">
     <div class="pw-card">
       <div class="pw-mark" aria-hidden="true"></div>
-      <h2>足迹排行榜</h2>
+      <h2>Rond 停留排行榜</h2>
       <p>请输入密码以查看完整数据</p>
       <input type="password" class="pw-input" id="pwInput" placeholder="••••••" autofocus />
       <button class="pw-btn" id="pwBtn">确认</button>
@@ -28,9 +28,9 @@
   <header class="header-bar">
     <div class="header-left">
       <a href="index.html" class="nav-link">首页</a>
-      <span class="page-title">🏆 足迹排行榜</span>
-      <a href="map.html" class="nav-link">足迹地图</a>
-      <a href="timeline.html" class="nav-link">足迹时间线</a>
+      <span class="page-title">🏆 Rond 停留排行榜</span>
+      <a href="map.html" class="nav-link">Rond 停留地图</a>
+      <a href="timeline.html" class="nav-link">Rond 停留时间线</a>
     </div>
   </header>
 
@@ -61,7 +61,7 @@
 
     initPasswordAuth({
       storageKey: "map-auth",
-      loadingText: "正在解密足迹排行榜",
+      loadingText: "正在解密 Rond 停留排行榜",
             onUnlock: initData,
       onSuccess: renderLeaderboard,
     });

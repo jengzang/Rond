@@ -1,6 +1,6 @@
 let loadingEl = null;
 
-export function showLoading(text = "正在解密足迹数据") {
+export function showLoading(text = "正在解密 Rond 数据") {
   if (loadingEl) return;
 
   loadingEl = document.createElement("div");
