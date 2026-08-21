@@ -155,6 +155,8 @@ make photos
 - 把照片路径写回 `work/records.xlsx`
 - 无法匹配的照片写入 `work/unmatched_photos.txt`
 
+如果 `work/records.xlsx` 里引用了某张照片，但 `public_photos/memories/` 中缺少对应主图或缩略图，`make encrypt` 会直接失败并列出缺失文件，避免发布时静默丢照片。
+
 检查并编辑 `work/records.xlsx` 后，生成最终加密发布资源：
 
 ```bash
@@ -175,7 +177,7 @@ make build
 make test
 ```
 
-检查加密产物是否存在：
+检查加密产物是否存在，并确认照片 manifest 与加密照片文件成对出现：
 
 ```bash
 make verify

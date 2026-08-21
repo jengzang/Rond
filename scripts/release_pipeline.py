@@ -45,6 +45,13 @@ TRAFFIC_CSV = RAW_DIR / "交通.csv"
 PLACES_CSV = RAW_DIR / "地点.csv"
 WEATHER_CSV = RAW_DIR / "天气.csv"
 RECORDS_XLSX = WORK_DIR / "records.xlsx"
+GENERATED_DATA_FILENAMES = (
+    "records.enc.js",
+    "traffic.enc.js",
+    "record_locations.enc.js",
+    "record_weather.enc.js",
+    "photos.enc.js",
+)
 
 PHOTO_BASE_PATH = "assets/memories/"
 SUPPORTED_PHOTO_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".heic", ".heif"}
@@ -467,6 +474,13 @@ def opaque_name(rel_name: str) -> str:
     return hashlib.sha256(rel_name.encode("utf-8")).hexdigest()[:24] + ".enc"
 
 
+def display_path(path: Path) -> str:
+    try:
+        return str(path.relative_to(ROOT))
+    except ValueError:
+        return str(path)
+
+
 def collect_photo_refs(records: list[dict[str, Any]]) -> set[str]:
     refs = set()
     for record in records:
@@ -481,10 +495,17 @@ def encrypt_photos(records: list[dict[str, Any]], password: str) -> dict[str, An
     refs = collect_photo_refs(records)
     jobs = []
     names: dict[Path, tuple[str, str]] = {}
+    missing = []
     for rel_name in sorted(refs):
         full_src = PUBLIC_PHOTO_DIR / rel_name
         thumb_src = PUBLIC_THUMB_DIR / rel_name
         if not full_src.exists() or not thumb_src.exists():
+            parts = []
+            if not full_src.exists():
+                parts.append(display_path(full_src))
+            if not thumb_src.exists():
+                parts.append(display_path(thumb_src))
+            missing.append(f"{rel_name}: " + ", ".join(parts))
             continue
         full_name = opaque_name("full/" + rel_name)
         thumb_name = opaque_name("thumb/" + rel_name)
@@ -493,6 +514,9 @@ def encrypt_photos(records: list[dict[str, Any]], password: str) -> dict[str, An
         jobs.extend([(full_src, full_dst), (thumb_src, thumb_dst)])
         names[full_src] = (rel_name, full_name)
         names[thumb_src] = (rel_name, thumb_name)
+
+    if missing:
+        raise SystemExit("missing processed photo outputs:\n" + "\n".join(missing))
 
     metas = encrypt_files_to_binary_batch(jobs, password) if jobs else {}
     manifest = {}
@@ -511,9 +535,12 @@ def encrypt_photos(records: list[dict[str, Any]], password: str) -> dict[str, An
 
 
 def clean_outputs() -> None:
-    for path in (DATA_DIR, PRIVATE_PHOTO_DIR):
+    for name in GENERATED_DATA_FILENAMES:
+        path = DATA_DIR / name
         if path.exists():
-            shutil.rmtree(path)
+            path.unlink()
+    if PRIVATE_PHOTO_DIR.exists():
+        shutil.rmtree(PRIVATE_PHOTO_DIR)
 
 
 def command_records_xlsx(_: argparse.Namespace) -> None:
@@ -555,7 +582,8 @@ def command_encrypt(_: argparse.Namespace) -> None:
     write_enc_module(DATA_DIR / "record_locations.enc.js", "recordLocationsEnc", locations, password, salt)
     write_enc_module(DATA_DIR / "record_weather.enc.js", "recordWeatherEnc", weather, password, salt)
     photos_manifest = encrypt_photos(records, password)
-    write_enc_module(DATA_DIR / "photos.enc.js", "photosEnc", photos_manifest, password, salt)
+    if photos_manifest:
+        write_enc_module(DATA_DIR / "photos.enc.js", "photosEnc", photos_manifest, password, salt)
     print(f"encrypted records={len(records)} traffic={len(traffic)} locations={len(locations)} weather={len(weather)} photos={len(photos_manifest)}")
 
 
@@ -575,8 +603,12 @@ def command_verify(_: argparse.Namespace) -> None:
     missing = [path.relative_to(ROOT) for path in required if not path.exists()]
     if missing:
         raise SystemExit("missing encrypted outputs: " + ", ".join(map(str, missing)))
-    if PRIVATE_PHOTO_DIR.exists() and any(PRIVATE_PHOTO_DIR.rglob("*.enc")) and not (DATA_DIR / "photos.enc.js").exists():
+    photos_manifest = DATA_DIR / "photos.enc.js"
+    encrypted_photos = list(PRIVATE_PHOTO_DIR.rglob("*.enc")) if PRIVATE_PHOTO_DIR.exists() else []
+    if encrypted_photos and not photos_manifest.exists():
         raise SystemExit("encrypted photos exist but data/photos.enc.js is missing")
+    if photos_manifest.exists() and not encrypted_photos:
+        raise SystemExit("data/photos.enc.js exists but encrypted photos are missing")
     print("encrypted outputs exist")
     print("raw inputs are ignored by .gitignore; run `git status --ignored` to audit before publishing")
 

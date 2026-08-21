@@ -4,12 +4,17 @@ import tempfile
 import unittest
 from datetime import datetime
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+import scripts.release_pipeline as rp
 from scripts.release_pipeline import (
     PhotoInfo,
     build_enriched,
+    clean_outputs,
+    command_verify,
+    encrypt_photos,
     load_records_csv,
     match_photos_to_records,
     read_records_xlsx,
@@ -103,6 +108,78 @@ class ReleasePipelineTests(unittest.TestCase):
             self.assertEqual(locations["1"]["city"], "深圳市")
             self.assertEqual(weather["1"][0]["condition"], "clear")
             self.assertEqual(weather["1"][0]["tempC"], 26.9)
+
+    def test_encrypt_photos_fails_when_referenced_processed_photo_is_missing(self):
+        records = [
+            {
+                "id": 1,
+                "photo_we": None,
+                "photo_spots": ["assets/memories/missing.webp"],
+            }
+        ]
+        with tempfile.TemporaryDirectory() as td:
+            tmp_path = Path(td)
+            with patch.object(rp, "PUBLIC_PHOTO_DIR", tmp_path / "public_photos" / "memories"), \
+                 patch.object(rp, "PUBLIC_THUMB_DIR", tmp_path / "public_photos" / "memories" / "thumbs"), \
+                 patch.object(rp, "PRIVATE_PHOTO_DIR", tmp_path / "assets" / "private"), \
+                 patch.object(rp, "PRIVATE_THUMB_DIR", tmp_path / "assets" / "private" / "thumbs"):
+                with self.assertRaises(SystemExit) as cm:
+                    encrypt_photos(records, "password")
+
+        self.assertIn("missing processed photo outputs", str(cm.exception))
+        self.assertIn("missing.webp", str(cm.exception))
+
+    def test_clean_outputs_only_removes_generated_outputs(self):
+        with tempfile.TemporaryDirectory() as td:
+            tmp_path = Path(td)
+            data_dir = tmp_path / "data"
+            private_dir = tmp_path / "assets" / "private"
+            data_dir.mkdir(parents=True)
+            private_dir.mkdir(parents=True)
+            keep_file = data_dir / "keep.txt"
+            generated_file = data_dir / "records.enc.js"
+            keep_file.write_text("keep", encoding="utf-8")
+            generated_file.write_text("generated", encoding="utf-8")
+            (private_dir / "photo.enc").write_text("generated", encoding="utf-8")
+
+            with patch.object(rp, "DATA_DIR", data_dir), patch.object(rp, "PRIVATE_PHOTO_DIR", private_dir):
+                clean_outputs()
+
+            self.assertTrue(keep_file.exists())
+            self.assertFalse(generated_file.exists())
+            self.assertFalse(private_dir.exists())
+
+    def test_verify_requires_photo_manifest_and_encrypted_photos_to_match(self):
+        with tempfile.TemporaryDirectory() as td:
+            tmp_path = Path(td)
+            data_dir = tmp_path / "data"
+            private_dir = tmp_path / "assets" / "private"
+            data_dir.mkdir(parents=True)
+            private_dir.mkdir(parents=True)
+            for name in (
+                "records.enc.js",
+                "traffic.enc.js",
+                "record_locations.enc.js",
+                "record_weather.enc.js",
+            ):
+                (data_dir / name).write_text("generated", encoding="utf-8")
+
+            with patch.object(rp, "DATA_DIR", data_dir), \
+                 patch.object(rp, "PRIVATE_PHOTO_DIR", private_dir), \
+                 patch.object(rp, "ROOT", tmp_path):
+                command_verify(None)
+                (data_dir / "photos.enc.js").write_text("manifest", encoding="utf-8")
+                with self.assertRaises(SystemExit) as cm:
+                    command_verify(None)
+                self.assertIn("data/photos.enc.js exists but encrypted photos are missing", str(cm.exception))
+
+                (private_dir / "photo.enc").write_text("photo", encoding="utf-8")
+                command_verify(None)
+
+                (data_dir / "photos.enc.js").unlink()
+                with self.assertRaises(SystemExit) as cm:
+                    command_verify(None)
+                self.assertIn("encrypted photos exist but data/photos.enc.js is missing", str(cm.exception))
 
 
 if __name__ == "__main__":
