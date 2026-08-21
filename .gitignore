@@ -1,0 +1,21 @@
+.DS_Store
+__pycache__/
+.venv/
+.env
+.env.local
+
+# Raw exports from the source app. Never commit these.
+raw_data/*
+!raw_data/.gitkeep
+
+# Original photos. Never commit these.
+source_photos/*
+!source_photos/.gitkeep
+
+# Plain generated/intermediate artifacts. Never commit these.
+work/
+public_photos/
+
+# Local server/cache artifacts.
+.pytest_cache/
+node_modules/

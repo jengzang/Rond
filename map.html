@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>足迹地图</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><defs><linearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'><stop offset='0%25' stop-color='%236366f1'/><stop offset='100%25' stop-color='%238b5cf6'/></linearGradient></defs><rect width='32' height='32' rx='8' fill='url(%23g)'/><path d='M10 12h12M10 16h12M10 20h8' stroke='white' stroke-width='2.5' stroke-linecap='round'/></svg>" />
+  <link rel="stylesheet" href="css/map.css" />
+  <link rel="stylesheet" href="css/photos.css" />
+  <link rel="stylesheet" href="css/pw-overlay.css?v=19d0a95" />
+  <link rel="stylesheet" href="css/timeline.css?v=19d0a95" />
+  <script src="https://unpkg.com/maplibre-gl@4/dist/maplibre-gl.js"></script>
+  <link href="https://unpkg.com/maplibre-gl@4/dist/maplibre-gl.css" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0f172a;
+      --panel: rgba(15, 23, 42, 0.88);
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+      --border: rgba(255, 255, 255, 0.08);
+      --hour-h: 64px;
+    }
+
+    /* ── Page nav loading overlay (critical, inlined for instant render) ── */
+    .page-loading-overlay{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px;background:#06080d;opacity:1;transition:opacity .35s ease-out}
+    .page-loading-overlay.hidden{opacity:0;pointer-events:none}
+    .page-loading-overlay.removed{display:none}
+    .page-loading-mark{width:72px;height:72px;border-radius:18px;border:2px solid rgba(99,102,241,.24);position:relative;animation:ld-spin 1.05s linear infinite}
+    .page-loading-mark::before{content:"";position:absolute;inset:18px;border-radius:12px;background:linear-gradient(135deg,#2563eb,#7c3aed);box-shadow:0 0 30px rgba(99,102,241,.35)}
+    .page-loading-mark::after{content:"";position:absolute;top:-2px;left:18px;width:22px;height:2px;background:#67e8f9;border-radius:999px;box-shadow:0 0 18px rgba(103,232,249,.7)}
+    .page-loading-text{color:#a5b4fc;font-size:13px;font-weight:700;letter-spacing:.08em}
+    .page-loading-dots{display:inline-block;width:20px;text-align:left}
+    @keyframes ld-spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+  </style>
+</head>
+
+<body>
+  <div class="page-loading-overlay hidden" id="pageLoadingOverlay"><div class="page-loading-mark" aria-hidden="true"><span></span></div><div class="page-loading-text">正在加载足迹数据中心<span class="page-loading-dots"></span></div></div>
+  <script>(function(){var o=document.getElementById('pageLoadingOverlay');if(!o)return;var s=false;try{s=sessionStorage.getItem('__app_nav_loading')==='1';sessionStorage.removeItem('__app_nav_loading');}catch(e){}if(s){o.classList.remove('hidden');var d=o.querySelector('.page-loading-dots');if(d){var c=0;o._dt=setInterval(function(){c=(c+1)%4;d.textContent='.'.repeat(c);},400);}}else{o.classList.add('hidden');setTimeout(function(){o.parentNode&&o.classList.add('removed');},400);}})();</script>
+
+  <!-- ── Password Overlay ──────────────────────────── -->
+  <div class="pw-overlay" id="pwOverlay">
+    <div class="pw-card">
+      <div class="pw-mark" aria-hidden="true"></div>
+      <h2>足迹记录地图</h2>
+      <p>请输入密码以查看完整数据</p>
+      <input type="password" class="pw-input" id="pwInput" placeholder="••••••" autofocus />
+      <button class="pw-btn" id="pwBtn">确认</button>
+      <div class="pw-error" id="pwError"></div>
+    </div>
+  </div>
+
+  <header class="header-bar">
+    <div class="header-left">
+      <span class="page-title">足迹地图</span>
+      <span class="record-count" id="recordCount"></span>
+      <a href="index.html" class="nav-link">首页</a>
+      <a href="map.html" class="nav-link">足迹地图</a>
+      <a href="timeline.html" class="nav-link">足迹时间线</a>
+      <a href="leaderboard.html" class="nav-link">足迹排行</a>
+    </div>
+  </header>
+
+  <div id="viewMap">
+    <div class="map-wrap">
+      <div id="map"></div>
+
+      <div class="map-controls" id="mapControls">
+      <button class="control-close" id="closePanelBtn" title="关闭控制区">✕</button>
+      <label for="styleSelect">底图</label>
+      <div class="style-row">
+        <select id="styleSelect"></select>
+        <button class="control-btn" id="resetBtn">🎯 复位</button>
+      </div>
+      <div class="label-mode-row">
+        <button class="label-mode-btn" data-mode="activity">活动</button>
+        <button class="label-mode-btn" data-mode="place">地点</button>
+        <button class="label-mode-btn" data-mode="dot">圆点</button>
+      </div>
+      <div class="opts-row">
+        <button class="color-btn" id="colorConfigBtn">⚙ 配置</button>
+        <button class="size-mode-btn" data-mode="count">按次数</button>
+        <button class="size-mode-btn" data-mode="duration">按时间</button>
+        <label class="opt-check"><input type="checkbox" id="heatmapCb" /> 热力图</label>
+      </div>
+      <label>时间范围 <span id="rangeDisplay"></span></label>
+      <div class="range-slider" id="rangeSlider">
+        <div class="range-track" id="rangeTrack">
+          <div class="range-fill" id="rangeFill"></div>
+          <div class="range-thumb" id="thumbFrom" data-thumb="from"></div>
+          <div class="range-thumb" id="thumbTo" data-thumb="to"></div>
+        </div>
+      </div>
+      <div class="reset-row">
+        <label class="opt-check"><input type="checkbox" id="showTrafficCb" /> 显示交通</label>
+        <label class="opt-check"><input type="checkbox" id="autoClusterCb" /> 聚合</label>
+        <label class="opt-check"><input type="checkbox" id="scenicCb" /> 景点</label>
+        <label class="opt-check"><input type="checkbox" id="photoCb" /> 合照</label>
+        <span id="photoAggCount" class="photo-agg-count"></span>
+      </div>
+    </div>
+
+    <button class="reopen-panel" id="reopenPanelBtn" title="打开控制区" style="display:none;">⚙</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initAuth } from "./js/app/auth.js?v=19d0a95";
+    initAuth();
+  </script>
+</body>
+</html>

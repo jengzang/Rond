@@ -1,0 +1,169 @@
+/* ── Password Overlay ───────────────────────────── */
+
+.pw-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 23, 42, 0.96);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+.pw-overlay.hidden { display: none; }
+.pw-card {
+  background: rgba(30, 41, 59, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  padding: 40px 36px;
+  text-align: center;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  min-width: 300px;
+}
+.pw-mark {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 18px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #1d4ed8, #7c3aed);
+  box-shadow: 0 0 34px rgba(99, 102, 241, 0.28);
+}
+.pw-mark::before {
+  content: "";
+  width: 28px;
+  height: 22px;
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  border-radius: 4px;
+  border-top-width: 7px;
+  box-shadow: inset 0 5px 0 rgba(255, 255, 255, 0.22);
+}
+.pw-card h2 {
+  margin: 0 0 8px;
+  font-size: 20px;
+  color: #e5e7eb;
+  font-weight: 800;
+}
+.pw-card p {
+  margin: 0 0 24px;
+  font-size: 13px;
+  color: #94a3b8;
+}
+.pw-input {
+  width: 100%;
+  padding: 12px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #e5e7eb;
+  font-size: 16px;
+  text-align: center;
+  outline: none;
+  letter-spacing: 0.2em;
+  transition: border 0.2s;
+  box-sizing: border-box;
+}
+.pw-input:focus { border-color: #3b82f6; }
+.pw-input.error { border-color: #ef4444; animation: shake 0.3s; }
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
+}
+.pw-btn {
+  display: block;
+  width: 100%;
+  margin-top: 14px;
+  padding: 12px 0;
+  border: none;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #3b82f6, #6366f1);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  letter-spacing: 0.06em;
+  transition: opacity 0.2s, transform 0.15s;
+}
+.pw-btn:active { transform: scale(0.96); opacity: 0.85; }
+.pw-btn:disabled { opacity: 0.4; pointer-events: none; }
+.pw-error {
+  margin-top: 10px;
+  font-size: 12px;
+  color: #ef4444;
+  min-height: 18px;
+}
+
+.full-loading-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 16px;
+  background: rgba(6, 8, 13, 0.94);
+  opacity: 1;
+  transition: opacity 0.26s ease-out;
+}
+.full-loading-overlay.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+.full-loading-mark {
+  position: relative;
+  width: 74px;
+  height: 74px;
+}
+.full-loading-ring,
+.full-loading-core {
+  position: absolute;
+  inset: 0;
+  border-radius: 18px;
+}
+.full-loading-ring {
+  border: 2px solid rgba(99, 102, 241, 0.24);
+  animation: fullLoadingSpin 1.05s linear infinite;
+}
+.full-loading-ring::after {
+  content: "";
+  position: absolute;
+  top: -2px;
+  left: 18px;
+  width: 22px;
+  height: 2px;
+  background: #67e8f9;
+  border-radius: 999px;
+  box-shadow: 0 0 18px rgba(103, 232, 249, 0.7);
+}
+.full-loading-core {
+  inset: 18px;
+  background: linear-gradient(135deg, #2563eb, #7c3aed);
+  box-shadow: 0 0 30px rgba(99, 102, 241, 0.35);
+}
+.full-loading-core::before {
+  content: "";
+  position: absolute;
+  inset: 9px 8px;
+  border-top: 2px solid rgba(255, 255, 255, 0.9);
+  border-bottom: 2px solid rgba(255, 255, 255, 0.55);
+}
+.full-loading-text {
+  color: #a5b4fc;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+.full-loading-dots {
+  display: inline-block;
+  width: 20px;
+  text-align: left;
+}
+@keyframes fullLoadingSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
